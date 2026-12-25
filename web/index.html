@@ -55,9 +55,9 @@
           <div class="policy-item"><strong>Mô hình AI · tài sản bên ngoài</strong><p>Kiểm tra điều khoản của từng model, bộ dữ liệu, plugin và tài sản trước khi dùng hoặc phân phối đầu ra.</p><span class="policy-state">KIỂM TRA GIẤY PHÉP</span></div>
         </div>
         <div class="font-owner-control">
-          <div><label for="ownerFontName">Tên font do chủ sở hữu chỉ định</label><p>Thiết lập này lưu trên trình duyệt hiện tại; muốn áp dụng font thật cần cài hoặc cung cấp tệp font có quyền sử dụng.</p></div>
-          <form id="ownerFontForm" class="font-setting-form"><input id="ownerFontName" maxlength="100" placeholder="Ví dụ: Font thương hiệu HAI ĐẤT" required><button class="button-secondary" type="submit">Lưu chỉ định</button></form>
-          <p id="ownerFontStatus" class="policy-feedback" role="status">Chưa có tên font được chủ sở hữu chỉ định trên trình duyệt này.</p>
+          <div><label for="ownerFontName">Tên font do chủ sở hữu chỉ định</label><p>Thiết lập được lưu trên máy chủ. Font phải được cài trên thiết bị hoặc được cung cấp hợp lệ; tên font không tự tải tệp font.</p></div>
+          <form id="ownerFontForm" class="font-setting-form"><input id="ownerFontName" maxlength="80" placeholder="Ví dụ: Font thương hiệu HAI ĐẤT" required><input id="ownerFontToken" type="password" autocomplete="current-password" placeholder="Mã chủ sở hữu (STUDIO_TOKEN)" aria-label="Mã chủ sở hữu"><button class="button-secondary" type="submit">Lưu chỉ định</button></form>
+          <p id="ownerFontStatus" class="policy-feedback" role="status">Đang tải thiết lập font từ máy chủ…</p>
         </div>
         <p class="policy-note">Lưu ý: đây là bảng quy tắc và thiết lập giao diện. Bản web hiện tại chưa có hệ thống kiểm tra giấy phép tự động, chưa nhúng font vào backend renderer MP4, và chưa thể xác nhận quyền sở hữu tài nguyên chỉ dựa trên khai báo.</p>
       </section>
