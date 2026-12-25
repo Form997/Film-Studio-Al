@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import storage, director, render, film_brain, contracts, engine_contract, continuity, story_engine, experiment, runner, media_audit, pipeline, assembly
+from . import storage, director, render, film_brain, contracts, engine_contract, continuity, story_engine, experiment, runner, media_audit, pipeline, assembly, production_workflow
 
 app = FastAPI(title="HAI ĐẤT AI FILM STUDIO", version="2.0.0-alpha")
 WEB = Path(__file__).resolve().parent.parent / "web"
@@ -279,6 +279,15 @@ class WorkflowSubmitInput(BaseModel):
 
 class VerifiedMediaInput(BaseModel):
     filename: str = Field(min_length=5, max_length=255)
+
+
+@app.get("/api/projects/{project_id}/production-workflow")
+def production_workflow_preview(project_id: str):
+    """Preview the production stages and review gates without executing them."""
+    try:
+        return production_workflow.build_production_plan(get(project_id))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
 
 
 @app.get("/api/projects/{project_id}/pipeline-preview")
