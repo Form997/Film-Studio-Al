@@ -4,6 +4,12 @@
 
 > V2.0 Alpha — ứng dụng điều phối, biên kịch, quản lý nhân vật và dựng video thẻ tiêu đề chạy cục bộ. **Chưa phải hệ thống sinh phim AI hoàn chỉnh**; cần GPU + mô hình thích hợp để sinh cảnh video AI.
 
+## Asset Registry — quản trị nguồn tư liệu
+- Sổ đăng bộ metadata nguồn, người tạo, chủ thể quyền, giấy phép, phạm vi sử dụng và chứng từ tham chiếu: `studio/asset_registry.py`.
+- API `GET /api/assets`, `GET /api/assets/audit`, `POST /api/assets`, `PUT /api/assets/{asset_id}/review` được gắn trong launcher `python -m studio`.
+- Các thao tác ghi yêu cầu `STUDIO_TOKEN` và header `X-Studio-Token`; tư liệu đăng ký mới mặc định `unverified`.
+- Lịch sử xét duyệt được ghi vào `STUDIO_HOME/assets-registry.json`; [schema và giới hạn](docs/ASSET-REGISTRY.md).
+- **Chưa chặn pipeline/render/assembly theo asset review status**. Metadata hoặc trạng thái approved không tự xác minh bản quyền hay giấy phép; người quản trị phải đối chiếu chứng từ thực tế.
 
 ## V2.0 Alpha — Ghép video cảnh MP4
 - `studio/assembly.py`: đối chiếu SHA-256 của clip đã gắn vào cảnh, chuẩn hóa video bằng FFmpeg và nối theo thứ tự cảnh.
@@ -72,7 +78,7 @@ Cần Python 3.11+, FFmpeg và FFprobe trên PATH.
 
 ```bash
 python -m venv .venv
-# Windows: .venv\Scripts\activate
+# Windows: .venv\\Scripts\\activate
 # Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
 python -m studio
