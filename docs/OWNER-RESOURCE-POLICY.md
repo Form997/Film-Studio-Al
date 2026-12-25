@@ -26,7 +26,7 @@ Mọi tư liệu đưa vào sản xuất hoặc phân phối phải do người 
 
 ## Cơ chế hiện tại trên web
 
-Bảng Owner-First Policy trong giao diện thể hiện các quy tắc và cho chủ sở hữu chỉ định tên font tại trình duyệt bằng localStorage. Đây là thiết lập giao diện cục bộ; chưa đồng bộ tài khoản, chưa có upload font, chưa tự kiểm tra giấy phép, và chưa nối cấu hình font với backend renderer MP4.
+Bảng Owner-First Policy trong giao diện thể hiện các quy tắc. Tên font do chủ sở hữu chỉ định hiện được lưu bền vững tại STUDIO_HOME/owner-settings.json qua API có yêu cầu STUDIO_TOKEN; giao diện tải lại thiết lập từ máy chủ và áp dụng tên font vào CSS của Studio. Tệp font phải có sẵn trên thiết bị/môi trường đang hiển thị. Hệ thống chưa có upload/cấp phát font, chưa tự kiểm tra giấy phép, và chưa nối cấu hình font với backend renderer MP4.
 
 ## Tiêu chí cho bước triển khai đầy đủ
 
