@@ -15,3 +15,6 @@
 .policy-feedback{margin-top:10px!important;color:#d8b889!important}
 .policy-note{font-size:10px;line-height:1.7;color:#858b9c;margin:13px 2px 0}
 @media(max-width:700px){.policy-grid{grid-template-columns:1fr}.font-setting-form{display:grid;grid-template-columns:1fr}.font-setting-form button{width:100%}}
+
+/* Apply the owner-selected typeface to the main reading and control surfaces. */
+body,.hero h1,.brand-copy strong,.sidebar-heading h2,.section-intro h2,.panel-head h2,.render-bar strong,.policy-item strong,.font-owner-control label,button,input,textarea{font-family:var(--owner-font,"DM Sans"),system-ui,sans-serif}
