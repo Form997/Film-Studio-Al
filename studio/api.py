@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import storage, director, render, film_brain, contracts, engine_contract, continuity, story_engine, experiment, runner, media_audit, pipeline, assembly
+from . import storage, director, render, film_brain, contracts, engine_contract, continuity, story_engine, experiment, runner, media_audit, pipeline, assembly, owner_settings
 
 app = FastAPI(title="HAI ĐẤT AI FILM STUDIO", version="2.0.0-alpha")
 WEB = Path(__file__).resolve().parent.parent / "web"
@@ -27,6 +27,10 @@ def get(project_id: str):
         return storage.load(project_id)
     except (FileNotFoundError, ValueError, AttributeError):
         raise HTTPException(status_code=404, detail="Không tìm thấy dự án")
+
+
+class OwnerSettingsInput(BaseModel):
+    font_family: str = Field(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9][A-Za-z0-9 _-]{0,79}$")
 
 
 class ProjectInput(BaseModel):
@@ -61,6 +65,25 @@ class ReorderInput(BaseModel):
 @app.get("/api/health")
 def health():
     return {"status": "ok", "version": "2.0.0-alpha", "video_ai": "optional external engine"}
+
+
+@app.get("/api/owner-settings")
+def read_owner_settings():
+    try:
+        return owner_settings.get_owner_settings()
+    except RuntimeError as exc:
+        raise HTTPException(status_code=500, detail=str(exc))
+
+
+@app.put("/api/owner-settings")
+def write_owner_settings(body: OwnerSettingsInput, x_studio_token: str | None = Header(None)):
+    if not os.getenv("STUDIO_TOKEN"):
+        raise HTTPException(status_code=403, detail="Chủ sở hữu cần cấu hình STUDIO_TOKEN trước khi đổi thiết lập.")
+    guard(x_studio_token)
+    try:
+        return owner_settings.save_owner_settings(body.font_family)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
 
 
 @app.get("/api/projects")
