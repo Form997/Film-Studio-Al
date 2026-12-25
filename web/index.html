@@ -1,31 +1,54 @@
 <!doctype html>
 <html lang="vi">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>HAI ĐẤT AI FILM STUDIO</title>
-<link rel="stylesheet" href="/style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#090b12">
+  <meta name="description" content="HAI ĐẤT AI FILM STUDIO — không gian phát triển và điều phối quy trình sản xuất phim AI.">
+  <title>HAI ĐẤT — AI Film Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<header><div class="brand">🎬 HAI ĐẤT <span>AI FILM STUDIO</span></div><small>V0.2 · Phòng dựng phim tự chủ mã nguồn</small></header>
-<main>
-<aside>
-<h2>Dự án phim</h2>
-<form id="newProject"><label>Tên phim<input id="newTitle" placeholder="Ví dụ: Miền Tây mùa nước nổi" required maxlength="140"></label><button>Tạo dự án</button></form>
-<div id="projectList"></div>
-</aside>
-<section>
-<div class="hero"><h1 id="selectedTitle">Hãy chọn hoặc tạo một dự án</h1><p>Dựng kịch bản · Phân cảnh · Giữ hồ sơ nhân vật · Kiểm định · Xuất MP4 thử nghiệm</p></div>
-<div id="editor" hidden>
-<div class="panel"><h2>1. Kịch bản</h2><p>Mỗi đoạn cách nhau một dòng trắng tạo thành một cảnh.</p><textarea id="script" rows="9" placeholder="Viết câu chuyện của bạn bằng tiếng Việt..."></textarea><div class="actions"><button id="saveScript">Lưu kịch bản</button><button id="splitScenes" class="primary">Tách phân cảnh</button></div></div>
-<div class="cols">
-<div class="panel"><h2>2. Nhân vật</h2><form id="characterForm"><input id="charName" required placeholder="Tên nhân vật"><textarea id="charAppearance" rows="3" placeholder="Ngoại hình nhất quán"></textarea><input id="charVoice" placeholder="Giọng nói"><button>Thêm nhân vật</button></form><div id="characters"></div></div>
-<div class="panel"><h2>3. Kiểm định</h2><p>Kiểm định cấu trúc và thông tin nhân vật, chưa phải nhận diện khuôn mặt.</p><button id="audit">Kiểm tra cảnh</button><button id="shotlist">Tải kế hoạch quay JSON</button><pre id="quality"></pre></div>
-</div>
-<div class="panel"><h2>4. Danh sách phân cảnh</h2><div id="scenes"></div><button id="render">Xuất phim MP4 minh họa</button><p id="renderResult"></p></div>
-</div>
-</section>
-</main>
-<footer>Phần mềm điều phối độc lập · Không tải mô hình AI hoặc trọng số từ kho này · Chỉ dùng tư liệu có quyền sử dụng</footer>
-<script src="/app.js"></script>
-</body></html>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="HAI ĐẤT AI Film Studio">
+      <span class="brand-mark">H<span>Đ</span></span>
+      <span class="brand-copy"><strong>HAI ĐẤT</strong><small>AI FILM STUDIO</small></span>
+    </a>
+    <div class="topbar-right"><span class="status-dot"></span><span class="status-label">STUDIO WORKSPACE</span><span class="version">V0.2</span></div>
+  </header>
+  <main class="workspace">
+    <aside class="sidebar">
+      <div class="sidebar-heading"><span class="eyebrow">YOUR WORKSPACE</span><h2>Dự án phim</h2></div>
+      <form id="newProject" class="new-project">
+        <label class="sr-only" for="newTitle">Tên phim</label>
+        <input id="newTitle" placeholder="Tên dự án mới…" required maxlength="140">
+        <button class="create-button" aria-label="Tạo dự án"><span>＋</span> Tạo dự án</button>
+      </form>
+      <div class="project-list-label"><span>THƯ VIỆN</span><span class="tiny-icon">▤</span></div>
+      <div id="projectList" class="project-list"></div>
+      <div class="sidebar-bottom"><div class="mini-logo">HĐ</div><div><strong>HAI ĐẤT AI</strong><small>Independent film workflow</small></div></div>
+    </aside>
+    <section class="main-area">
+      <div class="hero">
+        <div class="hero-art" aria-hidden="true"><div class="art-orbit orbit-a"></div><div class="art-orbit orbit-b"></div><div class="art-core">✦</div><span class="art-label">STORY · MOTION · CINEMA</span></div>
+        <div class="hero-content"><span class="eyebrow accent">CREATIVE PRODUCTION SUITE</span><h1 id="selectedTitle">Biến câu chuyện<br><em>thành điện ảnh.</em></h1><p>Không gian sáng tác, phát triển phân cảnh và kiểm định quy trình phim — từ ý tưởng đầu tiên đến bản MP4 thử nghiệm.</p><div class="hero-tags"><span>01 / Kịch bản</span><span>02 / Phân cảnh</span><span>03 / Kiểm định</span></div></div>
+      </div>
+      <div id="editor" hidden>
+        <div class="section-intro"><div><span class="eyebrow accent">PRODUCTION WORKFLOW</span><h2>Điều hành dự án</h2></div><span class="workspace-badge"><span class="status-dot"></span> PROJECT ACTIVE</span></div>
+        <div class="panel script-panel"><div class="panel-head"><div class="step-number">01</div><div><h2>Kịch bản</h2><p>Viết mạch truyện. Mỗi đoạn cách nhau một dòng trắng sẽ tạo thành một cảnh.</p></div><span class="panel-symbol">✎</span></div><textarea id="script" rows="9" placeholder="Mở đầu câu chuyện của bạn tại đây…"></textarea><div class="actions"><button id="saveScript" class="button-secondary">Lưu bản thảo</button><button id="splitScenes" class="button-primary">Tách phân cảnh <span>↗</span></button></div></div>
+        <div class="cols">
+          <div class="panel"><div class="panel-head"><div class="step-number">02</div><div><h2>Hồ sơ nhân vật</h2><p>Giữ ngoại hình và giọng nói nhất quán.</p></div><span class="panel-symbol">◉</span></div><form id="characterForm" class="character-form"><input id="charName" required placeholder="Tên nhân vật"><textarea id="charAppearance" rows="3" placeholder="Mô tả ngoại hình, trang phục…"></textarea><input id="charVoice" placeholder="Đặc điểm giọng nói"><button class="button-secondary">＋ Thêm nhân vật</button></form><div id="characters"></div></div>
+          <div class="panel"><div class="panel-head"><div class="step-number">03</div><div><h2>Kiểm định chất lượng</h2><p>Kiểm tra cấu trúc cảnh và dữ liệu nhân vật. Chưa phải nhận diện khuôn mặt.</p></div><span class="panel-symbol">⌁</span></div><div class="audit-actions"><button id="audit" class="button-primary">Chạy kiểm định <span>↗</span></button><button id="shotlist" class="button-secondary">Tải shotlist JSON</button></div><pre id="quality" class="quality-output"></pre></div>
+        </div>
+        <div class="panel scenes-panel"><div class="panel-head"><div class="step-number">04</div><div><h2>Phân cảnh</h2><p>Danh sách cảnh trong bản dựng hiện tại.</p></div><span class="panel-symbol">▧</span></div><div id="scenes" class="scene-list"></div><div class="render-bar"><div><strong>Xuất bản dựng thử</strong><p>Render MP4 minh họa từ quy trình hiện có.</p></div><button id="render" class="button-primary">Dựng phim <span>▶</span></button></div><p id="renderResult" class="render-result"></p></div>
+      </div>
+      <footer class="main-footer"><span>HAI ĐẤT AI FILM STUDIO</span><span>STORYTELLING, REIMAGINED.</span></footer>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
