@@ -1,6 +1,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 let selected=null;
+const OWNER_FONT_KEY="film-studio-owner-font";
 const escapeHTML=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function api(path,method="GET",payload){
  const headers={"Content-Type":"application/json"};
@@ -31,4 +32,17 @@ $("characterForm").onsubmit=async e=>{e.preventDefault();if(!selected)return;try
 $("audit").onclick=async()=>{if(!selected)return;try{$("quality").textContent=JSON.stringify(await api("/projects/"+selected+"/quality"),null,2)}catch(err){handle(err)}};
 $("shotlist").onclick=async()=>{if(!selected)return;try{const data=await api("/projects/"+selected+"/shotlist");const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="ke-hoach-quay.json";a.click();URL.revokeObjectURL(a.href)}catch(err){handle(err)}};
 $("render").onclick=async()=>{if(!selected)return;try{$("renderResult").textContent="Đang dựng MP4 minh họa...";const d=await api("/projects/"+selected+"/render","POST",{});$("renderResult").innerHTML='<a href="'+encodeURI(d.download_url)+'" download>Tải phim MP4</a>'}catch(err){handle(err)}};
+function initOwnerFont(){
+ const saved=localStorage.getItem(OWNER_FONT_KEY)||"";
+ $("ownerFontName").value=saved;
+ $("ownerFontStatus").textContent=saved?"Font chủ sở hữu đã được chỉ định trên trình duyệt này: "+saved+".":"Chưa có tên font được chủ sở hữu chỉ định trên trình duyệt này.";
+}
+$("ownerFontForm").onsubmit=e=>{
+ e.preventDefault();
+ const fontName=$("ownerFontName").value.trim();
+ if(!fontName)return;
+ localStorage.setItem(OWNER_FONT_KEY,fontName);
+ $("ownerFontStatus").textContent="Đã lưu tên font được chủ sở hữu chỉ định trên trình duyệt này: "+fontName+".";
+};
+initOwnerFont();
 refresh().catch(handle);
