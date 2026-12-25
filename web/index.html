@@ -46,6 +46,21 @@
         </div>
         <div class="panel scenes-panel"><div class="panel-head"><div class="step-number">04</div><div><h2>Phân cảnh</h2><p>Danh sách cảnh trong bản dựng hiện tại.</p></div><span class="panel-symbol">▧</span></div><div id="scenes" class="scene-list"></div><div class="render-bar"><div><strong>Xuất bản dựng thử</strong><p>Render MP4 minh họa từ quy trình hiện có.</p></div><button id="render" class="button-primary">Dựng phim <span>▶</span></button></div><p id="renderResult" class="render-result"></p></div>
       </div>
+      <section class="panel owner-policy" aria-labelledby="ownerPolicyTitle">
+        <div class="panel-head"><div class="step-number">05</div><div><span class="eyebrow accent">OWNER-FIRST POLICY</span><h2 id="ownerPolicyTitle">Quy chuẩn quyền tài nguyên</h2><p>Tư liệu đưa vào sản xuất phải do chủ sở hữu tạo, sở hữu hoặc cấp quyền sử dụng hợp lệ.</p></div><span class="panel-symbol">♙</span></div>
+        <div class="policy-grid">
+          <div class="policy-item"><strong>Phông chữ chính chủ</strong><p>Phim dùng font do chủ sở hữu Studio chỉ định. Không tự ý đổi font, nhúng hay phân phối font nếu chưa được phép.</p><span class="policy-state">BẮT BUỘC</span></div>
+          <div class="policy-item"><strong>Hình ảnh · video · âm thanh</strong><p>Chỉ dùng nội dung tự tạo, do chủ sở hữu cung cấp, hoặc có giấy phép rõ ràng phù hợp với mục đích xuất phim.</p><span class="policy-state">CẦN NGUỒN / GIẤY PHÉP</span></div>
+          <div class="policy-item"><strong>Nhân vật · kịch bản · thương hiệu</strong><p>Ghi nhận người tạo và quyền sử dụng; không mặc định tài nguyên người dùng tải lên thuộc quyền sở hữu Studio.</p><span class="policy-state">CẦN PHÂN BIỆT QUYỀN</span></div>
+          <div class="policy-item"><strong>Mô hình AI · tài sản bên ngoài</strong><p>Kiểm tra điều khoản của từng model, bộ dữ liệu, plugin và tài sản trước khi dùng hoặc phân phối đầu ra.</p><span class="policy-state">KIỂM TRA GIẤY PHÉP</span></div>
+        </div>
+        <div class="font-owner-control">
+          <div><label for="ownerFontName">Tên font do chủ sở hữu chỉ định</label><p>Thiết lập này lưu trên trình duyệt hiện tại; muốn áp dụng font thật cần cài hoặc cung cấp tệp font có quyền sử dụng.</p></div>
+          <form id="ownerFontForm" class="font-setting-form"><input id="ownerFontName" maxlength="100" placeholder="Ví dụ: Font thương hiệu HAI ĐẤT" required><button class="button-secondary" type="submit">Lưu chỉ định</button></form>
+          <p id="ownerFontStatus" class="policy-feedback" role="status">Chưa có tên font được chủ sở hữu chỉ định trên trình duyệt này.</p>
+        </div>
+        <p class="policy-note">Lưu ý: đây là bảng quy tắc và thiết lập giao diện. Bản web hiện tại chưa có hệ thống kiểm tra giấy phép tự động, chưa nhúng font vào backend renderer MP4, và chưa thể xác nhận quyền sở hữu tài nguyên chỉ dựa trên khai báo.</p>
+      </section>
       <footer class="main-footer"><span>HAI ĐẤT AI FILM STUDIO</span><span>STORYTELLING, REIMAGINED.</span></footer>
     </section>
   </main>
