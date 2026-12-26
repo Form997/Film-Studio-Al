@@ -10,6 +10,12 @@ Registry lưu metadata về nguồn, người tạo, chủ thể quyền, giấy
 - `verified_by`, `verified_at`, timestamps.
 - `audit_log`: event UUID, timestamp, actor, event, asset ID, transition details.
 
+## Gắn tài nguyên vào cảnh
+- Trường `asset_ids` nằm trực tiếp trong mỗi scene object.
+- `POST /api/projects/{project_id}/scenes` chấp nhận asset_ids khi tạo scene.
+- `PUT /api/projects/{project_id}/scenes/{scene_id}/assets` thay danh sách asset IDs gắn với một cảnh. Tất cả ID phải có trong registry, nhưng chưa cần approved lúc gắn.
+- Một cảnh không có asset IDs sẽ bị chặn khi xuất MP4.
+
 ## API
 - `GET /api/assets` — danh sách metadata.
 - `GET /api/assets/audit` — lịch sử sự kiện.
@@ -17,7 +23,14 @@ Registry lưu metadata về nguồn, người tạo, chủ thể quyền, giấy
 - `PUT /api/assets/{asset_id}/review` — chủ Studio cập nhật xét duyệt.
 - POST/PUT yêu cầu `STUDIO_TOKEN` cấu hình và gửi header `X-Studio-Token`.
 
+## Rights Gate trước/sau xuất MP4
+- Cả endpoint render MP4 và assembly MP4 lẫn hàm assembly độc lập đều gọi `authorize_project_export`.
+- Từng scene phải có asset IDs; mọi ID phải đăng ký, trạng thái chính xác là `approved`, và `allowed_scopes` chứa `production`.
+- MP4 đã xuất cũng bị chặn tải xuống nếu quyền hiện hành không còn thỏa mãn (ví dụ asset bị revoked).
+- Mỗi lần xét cổng quyền được ghi audit event `export_authorized` hoặc `export_blocked` cùng issue details.
+- Từ chối fail-closed; endpoint trả lỗi thay vì tạo/tải MP4 khi không đạt điều kiện.
+
 Registry lưu tại `STUDIO_HOME/assets-registry.json`, ghi file nguyên tử (temp file + replace), phù hợp ứng dụng local-first một người dùng; chưa có cơ chế khóa đa tiến trình hoặc chia sẻ multi-user.
 
-## Chưa được tuyên bố hoàn tất
-Bản nền này chưa tích hợp việc chọn asset ID trong scene/font/model flows và chưa chặn export theo trạng thái approved. Vì vậy, phê duyệt trong registry hiện là hồ sơ xét duyệt, không phải cổng enforcement của toàn pipeline. Cần bước kế tiếp: gắn asset IDs vào project/scene và buộc pipeline/assembly/render kiểm tra trạng thái, scope và quyền còn hiệu lực trước khi xuất bản.
+## Giới hạn
+Cổng này là policy check dựa trên hồ sơ mà chủ Studio nhập và xét duyệt thủ công. Nó **không** tự xác minh quyền pháp lý, giấy phép, URL, chứng từ hay claims của người đăng ký. Không phải tư vấn pháp lý. Chưa được thiết kế cho SaaS/multi-user.
