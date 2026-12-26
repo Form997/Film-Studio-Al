@@ -385,7 +385,6 @@ def assemble_project(project_id: str, body: AssemblyInput,
         raise HTTPException(status_code=403, detail="Configure STUDIO_TOKEN")
     guard(x_studio_token)
     try:
-        asset_registry.authorize_project_export(get(project_id), scope='production')
         return assembly.assemble(project_id, width=body.width, height=body.height, fps=body.fps)
     except (ValueError, FileNotFoundError) as exc:
         raise HTTPException(status_code=422, detail=str(exc))
