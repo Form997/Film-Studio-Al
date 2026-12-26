@@ -61,6 +61,14 @@
         </div>
         <p class="policy-note">Lưu ý: đây là bảng quy tắc và thiết lập giao diện. Bản web hiện tại chưa có hệ thống kiểm tra giấy phép tự động, chưa nhúng font vào backend renderer MP4, và chưa thể xác nhận quyền sở hữu tài nguyên chỉ dựa trên khai báo.</p>
       </section>
+      <section class="panel asset-registry"><div class="panel-head"><div class="step-number">06</div><div><span class="eyebrow accent">PROVENANCE & RIGHTS REVIEW</span><h2>Sổ đăng bộ tài nguyên</h2><p>Ghi nguồn, chủ thể nắm quyền và giấy phép; chủ sở hữu xét duyệt trước khi sản xuất.</p></div></div>
+<form id="assetForm" class="asset-form">
+<input id="assetName" required maxlength="180" placeholder="Tên tư liệu"><select id="assetType"><option value="image">Hình ảnh</option><option value="video">Video</option><option value="audio">Âm thanh</option><option value="font">Phông chữ</option><option value="script">Kịch bản</option><option value="character">Nhân vật</option><option value="logo">Logo</option><option value="ai_model">Mô hình AI</option><option value="dataset">Bộ dữ liệu</option><option value="plugin">Plugin</option><option value="other">Khác</option></select>
+<input id="assetCreator" required placeholder="Người tạo"><input id="assetRightsHolder" required placeholder="Chủ thể nắm quyền"><input id="assetSource" required placeholder="URL nguồn hoặc hồ sơ nội bộ"><input id="assetLicense" required placeholder="Mã / tên giấy phép"><input id="assetLicenseUrl" placeholder="URL văn bản giấy phép"><input id="assetProof" placeholder="Tham chiếu chứng cứ quyền"><textarea id="assetNotes" rows="2" placeholder="Ghi chú"></textarea>
+<fieldset class="scope-field"><legend>Phạm vi được phép</legend><label><input type="checkbox" name="assetScope" value="production"> Sản xuất nội bộ</label><label><input type="checkbox" name="assetScope" value="commercial"> Thương mại</label><label><input type="checkbox" name="assetScope" value="redistribution"> Phân phối lại</label><label><input type="checkbox" name="assetScope" value="embedding"> Nhúng</label></fieldset>
+<div class="asset-form-actions"><input id="assetToken" type="password" autocomplete="current-password" placeholder="Mã chủ sở hữu STUDIO_TOKEN"><button class="button-primary" type="submit">Đăng ký tư liệu</button><button id="reloadAssets" class="button-secondary" type="button">Tải lại sổ</button></div></form>
+<p id="assetFeedback" class="policy-feedback" role="status">Đang tải danh mục…</p><div id="assetList" class="asset-list"></div>
+<p class="policy-note">Chủ sở hữu duyệt là quyết định quản trị, không thay thế xác minh pháp lý giấy phép. Quyền thương mại và phân phối phải được kiểm tra riêng.</p></section>
       <footer class="main-footer"><span>HAI ĐẤT AI FILM STUDIO</span><span>STORYTELLING, REIMAGINED.</span></footer>
     </section>
   </main>
