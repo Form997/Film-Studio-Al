@@ -137,6 +137,12 @@ def add_scene(project_id: str, body: SceneInput, x_studio_token: str | None = He
     document = get(project_id)
     scene = {"id": str(uuid.uuid4()), "title": f"Cảnh {len(document['scenes']) + 1}",
              "order": len(document["scenes"]) + 1, "media": None, **body.model_dump()}
+    if len(set(scene["asset_ids"])) != len(scene["asset_ids"]):
+        raise HTTPException(status_code=422, detail="asset_ids không được trùng")
+    registered = {item["asset_id"] for item in asset_registry.list_assets()["assets"]}
+    missing = [asset_id for asset_id in scene["asset_ids"] if asset_id not in registered]
+    if missing:
+        raise HTTPException(status_code=422, detail={"unregistered_asset_ids": missing})
     document["scenes"].append(scene)
     storage.save(document)
     return scene
