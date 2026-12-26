@@ -1,7 +1,8 @@
 "use strict";
 const $=id=>document.getElementById(id);
 let selected=null;
-const API_BASE=(window.STUDIO_API_BASE||"").replace(/\/$/,"");\nconst escapeHTML=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const API_BASE=(window.STUDIO_API_BASE||"").replace(/\/$/,"");
+const escapeHTML=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function api(path,method="GET",payload){
  const headers={"Content-Type":"application/json"};
  const token=localStorage.getItem("film-studio-token");
