@@ -6,11 +6,12 @@
 
 ## Asset Registry — quản trị nguồn tư liệu
 - Sổ đăng bộ metadata nguồn, người tạo, chủ thể quyền, giấy phép, phạm vi sử dụng và chứng từ tham chiếu: `studio/asset_registry.py`.
-- API `GET /api/assets`, `GET /api/assets/audit`, `POST /api/assets`, `PUT /api/assets/{asset_id}/review` được gắn trong launcher `python -m studio`.
-- Các thao tác ghi yêu cầu `STUDIO_TOKEN` và header `X-Studio-Token`; tư liệu đăng ký mới mặc định `unverified`.
-- Lịch sử xét duyệt được ghi vào `STUDIO_HOME/assets-registry.json`; [schema và giới hạn](docs/ASSET-REGISTRY.md).
-- **Chưa chặn pipeline/render/assembly theo asset review status**. Metadata hoặc trạng thái approved không tự xác minh bản quyền hay giấy phép; người quản trị phải đối chiếu chứng từ thực tế.
-
+- API `GET /api/assets`, `GET /api/assets/audit`, `POST /api/assets`, `PUT /api/assets/{asset_id}/review` được gắn trực tiếp vào FastAPI app.
+- Asset IDs được liên kết trực tiếp từng scene; có thể truyền `asset_ids` lúc tạo cảnh hoặc cập nhật qua `PUT /api/projects/{project_id}/scenes/{scene_id}/assets`.
+- **Rights Gate chặn render/assembly MP4** nếu cảnh thiếu asset IDs, ID không tồn tại, asset chưa approved/revoked hoặc không cho phép scope `production`. Tải MP4 có sẵn cũng kiểm tra lại trạng thái quyền.
+- Các thao tác registry ghi yêu cầu `STUDIO_TOKEN` và header `X-Studio-Token`; tư liệu mới mặc định `unverified`.
+- Mỗi lần gate được ghi audit log. Xem [schema và giới hạn](docs/ASSET-REGISTRY.md).
+- **Gate là kiểm tra hồ sơ + xét duyệt thủ công, không tự chứng minh bản quyền/giấy phép**.
 ## V2.0 Alpha — Ghép video cảnh MP4
 - `studio/assembly.py`: đối chiếu SHA-256 của clip đã gắn vào cảnh, chuẩn hóa video bằng FFmpeg và nối theo thứ tự cảnh.
 - `POST /api/projects/{id}/assemble` và `GET /api/projects/{id}/assembled.mp4` yêu cầu `STUDIO_TOKEN`.
