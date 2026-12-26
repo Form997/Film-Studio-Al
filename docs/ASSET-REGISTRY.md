@@ -25,10 +25,11 @@ Registry lưu metadata về nguồn, người tạo, chủ thể quyền, giấy
 
 ## Rights Gate trước/sau xuất MP4
 - Cả endpoint render MP4 và assembly MP4 lẫn hàm assembly độc lập đều gọi `authorize_project_export`.
-- Từng scene phải có asset IDs; mọi ID phải đăng ký, trạng thái chính xác là `approved`, và `allowed_scopes` chứa `production`.
+- Từng scene phải có asset IDs; mọi ID phải đăng ký, trạng thái chính xác là `approved`, và `allowed_scopes` chứa `production` (quyền cho quá trình sản xuất/render nội bộ).
 - MP4 đã xuất cũng bị chặn tải xuống nếu quyền hiện hành không còn thỏa mãn (ví dụ asset bị revoked).
 - Mỗi lần xét cổng quyền được ghi audit event `export_authorized` hoặc `export_blocked` cùng issue details.
 - Từ chối fail-closed; endpoint trả lỗi thay vì tạo/tải MP4 khi không đạt điều kiện.
+- **Chưa có cổng riêng xác minh scope `commercial`/`redistribution` khi phát hành hoặc phân phối phim**; đây là giai đoạn cần được kiểm tra riêng, không suy ra từ quyền production.
 
 Registry lưu tại `STUDIO_HOME/assets-registry.json`, ghi file nguyên tử (temp file + replace), phù hợp ứng dụng local-first một người dùng; chưa có cơ chế khóa đa tiến trình hoặc chia sẻ multi-user.
 
