@@ -116,6 +116,9 @@ def authorize_project_export(project: dict, *, scope: UsageScope = "production")
         if not isinstance(asset_ids, list) or not asset_ids:
             issues.append({"scene_id": scene_id, "asset_id": None, "reason": "scene_has_no_registered_assets"})
             continue
+        if any(not isinstance(asset_id, str) or not asset_id.strip() for asset_id in asset_ids):
+            issues.append({"scene_id": scene_id, "asset_id": None, "reason": "asset_ids_must_be_nonempty_strings"})
+            continue
         if len(set(asset_ids)) != len(asset_ids):
             issues.append({"scene_id": scene_id, "asset_id": None, "reason": "duplicate_asset_ids"})
         for asset_id in asset_ids:
