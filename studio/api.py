@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import storage, director, render, film_brain, contracts, engine_contract, continuity, story_engine, experiment, runner, media_audit, pipeline, assembly, owner_settings
+from . import storage, director, render, film_brain, contracts, engine_contract, continuity, story_engine, experiment, runner, media_audit, pipeline, assembly, owner_settings, asset_registry
 
 app = FastAPI(title="HAI ĐẤT AI FILM STUDIO", version="2.0.0-alpha")
 WEB = Path(__file__).resolve().parent.parent / "web"
@@ -56,6 +56,7 @@ class SceneInput(BaseModel):
     duration: float = Field(default=5, ge=1, le=30)
     camera: str = Field(default="Trung cảnh", max_length=200)
     character_ids: list[str] = Field(default_factory=list)
+    asset_ids: list[str] = Field(default_factory=list, max_length=100)
 
 
 class ReorderInput(BaseModel):
@@ -139,6 +140,33 @@ def add_scene(project_id: str, body: SceneInput, x_studio_token: str | None = He
     document["scenes"].append(scene)
     storage.save(document)
     return scene
+
+
+
+class SceneAssetsInput(BaseModel):
+    asset_ids: list[str] = Field(min_length=1, max_length=100)
+
+
+@app.put("/api/projects/{project_id}/scenes/{scene_id}/assets")
+def attach_scene_assets(project_id: str, scene_id: str, body: SceneAssetsInput,
+                        x_studio_token: str | None = Header(None)):
+    if not os.getenv("STUDIO_TOKEN"):
+        raise HTTPException(status_code=403, detail="Configure STUDIO_TOKEN")
+    guard(x_studio_token)
+    if len(set(body.asset_ids)) != len(body.asset_ids):
+        raise HTTPException(status_code=422, detail="asset_ids không được trùng")
+    document = get(project_id)
+    scene = next((item for item in document.get("scenes", []) if item.get("id") == scene_id), None)
+    if scene is None:
+        raise HTTPException(status_code=404, detail="Không tìm thấy cảnh trong dự án")
+    registered = {item["asset_id"] for item in asset_registry.list_assets()["assets"]}
+    missing = [asset_id for asset_id in body.asset_ids if asset_id not in registered]
+    if missing:
+        raise HTTPException(status_code=422, detail={"unregistered_asset_ids": missing})
+    scene["asset_ids"] = body.asset_ids
+    storage.save(document)
+    return {"project_id": project_id, "scene_id": scene_id, "asset_ids": body.asset_ids,
+            "note": "Đã liên kết; trạng thái xét duyệt và phạm vi quyền sẽ được kiểm tra lúc xuất MP4."}
 
 
 @app.post("/api/projects/{project_id}/scenes/reorder")
@@ -351,6 +379,7 @@ def assemble_project(project_id: str, body: AssemblyInput,
         raise HTTPException(status_code=403, detail="Configure STUDIO_TOKEN")
     guard(x_studio_token)
     try:
+        asset_registry.authorize_project_export(get(project_id), scope='production')
         return assembly.assemble(project_id, width=body.width, height=body.height, fps=body.fps)
     except (ValueError, FileNotFoundError) as exc:
         raise HTTPException(status_code=422, detail=str(exc))
@@ -367,7 +396,11 @@ def download_assembled(project_id: str, x_studio_token: str | None = Header(None
         name = str(uuid.UUID(project_id)) + "-assembled.mp4"
     except ValueError:
         raise HTTPException(status_code=422, detail="Invalid project ID")
-    get(project_id)
+    document = get(project_id)
+    try:
+        asset_registry.authorize_project_export(document, scope='production')
+    except ValueError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
     path = Path(os.getenv("STUDIO_HOME", "./data")).resolve() / "renders" / name
     if not path.is_file():
         raise HTTPException(status_code=404, detail="No assembled video")
@@ -379,6 +412,7 @@ def render_project(project_id: str, x_studio_token: str | None = Header(None)):
     guard(x_studio_token)
     document = get(project_id)
     try:
+        asset_registry.authorize_project_export(document, scope='production')
         result = render.render(document)
     except (ValueError, RuntimeError) as exc:
         raise HTTPException(status_code=422, detail=str(exc))
@@ -387,7 +421,11 @@ def render_project(project_id: str, x_studio_token: str | None = Header(None)):
 
 @app.get("/api/projects/{project_id}/render.mp4")
 def download(project_id: str):
-    get(project_id)
+    document = get(project_id)
+    try:
+        asset_registry.authorize_project_export(document, scope='production')
+    except ValueError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
     path = Path(os.getenv("STUDIO_HOME", "./data")).resolve() / "renders" / (str(uuid.UUID(project_id)) + ".mp4")
     if not path.is_file():
         raise HTTPException(status_code=404, detail="Chưa xuất bản MP4")
