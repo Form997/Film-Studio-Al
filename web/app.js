@@ -1,12 +1,12 @@
 "use strict";
 const $=id=>document.getElementById(id);
 let selected=null;
-const escapeHTML=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const API_BASE=(window.STUDIO_API_BASE||"").replace(/\/$/,"");\nconst escapeHTML=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function api(path,method="GET",payload){
  const headers={"Content-Type":"application/json"};
  const token=localStorage.getItem("film-studio-token");
  if(token)headers["X-Studio-Token"]=token;
- const result=await fetch("/api"+path,{method,headers,body:payload===undefined?undefined:JSON.stringify(payload)});
+ const result=await fetch(API_BASE+"/api"+path,{method,headers,body:payload===undefined?undefined:JSON.stringify(payload)});
  const data=await result.json().catch(()=>({}));
  if(!result.ok)throw Error(data.detail||("Lỗi HTTP "+result.status));
  return data;
