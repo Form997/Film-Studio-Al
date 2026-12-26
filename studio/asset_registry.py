@@ -56,7 +56,7 @@ def _write(data: dict) -> None:
             os.unlink(tempname)
 
 
-def _record(data: dict, event: str, asset_id: str, actor: str, details: dict) -> None:
+def _record(data: dict, event: str, asset_id: str | None, actor: str, details: dict) -> None:
     data["audit_log"].append({
         "event_id": str(uuid.uuid4()), "timestamp": _utc_now(),
         "event": event, "asset_id": asset_id, "actor": actor,
@@ -133,7 +133,8 @@ def authorize_project_export(project: dict, *, scope: UsageScope = "production")
                 issues.append({"scene_id": scene_id, "asset_id": asset_id,
                                "reason": "scope_not_allowed", "required_scope": scope})
     event = "export_blocked" if issues else "export_authorized"
-    _record(data, event, str(project.get("id", "")), "studio_owner", {
+    _record(data, event, None, "studio_owner", {
+        "project_id": str(project.get("id", "")),
         "scope": scope, "scene_count": len(scenes) if isinstance(scenes, list) else 0,
         "issues": issues,
     })
