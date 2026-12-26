@@ -4,7 +4,14 @@
 
 > V2.0 Alpha — ứng dụng điều phối, biên kịch, quản lý nhân vật và dựng video thẻ tiêu đề chạy cục bộ. **Chưa phải hệ thống sinh phim AI hoàn chỉnh**; cần GPU + mô hình thích hợp để sinh cảnh video AI.
 
-
+## Asset Registry — quản trị nguồn tư liệu
+- Sổ đăng bộ metadata nguồn, người tạo, chủ thể quyền, giấy phép, phạm vi sử dụng và chứng từ tham chiếu: `studio/asset_registry.py`.
+- API `GET /api/assets`, `GET /api/assets/audit`, `POST /api/assets`, `PUT /api/assets/{asset_id}/review` được gắn trực tiếp vào FastAPI app.
+- Asset IDs được liên kết trực tiếp từng scene; có thể truyền `asset_ids` lúc tạo cảnh hoặc cập nhật qua `PUT /api/projects/{project_id}/scenes/{scene_id}/assets`.
+- **Rights Gate chặn render/assembly MP4** nếu cảnh thiếu asset IDs, ID không tồn tại, asset chưa approved/revoked hoặc không cho phép scope `production`. Tải MP4 có sẵn cũng kiểm tra lại trạng thái quyền.
+- Các thao tác registry ghi yêu cầu `STUDIO_TOKEN` và header `X-Studio-Token`; tư liệu mới mặc định `unverified`.
+- Mỗi lần gate được ghi audit log. Xem [schema và giới hạn](docs/ASSET-REGISTRY.md).
+- **Gate là kiểm tra hồ sơ + xét duyệt thủ công, không tự chứng minh bản quyền/giấy phép**.
 ## V2.0 Alpha — Ghép video cảnh MP4
 - `studio/assembly.py`: đối chiếu SHA-256 của clip đã gắn vào cảnh, chuẩn hóa video bằng FFmpeg và nối theo thứ tự cảnh.
 - `POST /api/projects/{id}/assemble` và `GET /api/projects/{id}/assembled.mp4` yêu cầu `STUDIO_TOKEN`.
@@ -72,7 +79,7 @@ Cần Python 3.11+, FFmpeg và FFprobe trên PATH.
 
 ```bash
 python -m venv .venv
-# Windows: .venv\Scripts\activate
+# Windows: .venv\\Scripts\\activate
 # Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
 python -m studio

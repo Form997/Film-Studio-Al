@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 import uuid
 from pathlib import Path
-from . import storage, media_audit
+from . import storage, media_audit, asset_registry
 from .contracts import validate_project, canonical_hash
 
 def _hash(path):
@@ -38,6 +38,7 @@ def assemble(project_id, *, width=1280, height=720, fps=24):
     if (width, height) not in ((1280,720),(720,1280),(1080,1080)) or fps not in (24,25,30):
         raise ValueError("Unsupported export preset")
     project = storage.load(project_id)
+    asset_registry.authorize_project_export(project, scope='production')
     manifest = build_manifest(project)
     if shutil.which("ffmpeg") is None:
         raise RuntimeError("FFmpeg missing")
