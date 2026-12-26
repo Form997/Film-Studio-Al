@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import secrets
 import tempfile
 import uuid
@@ -15,7 +14,7 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, Header, HTTPException
-from pydantic import BaseModel, Field, HttpUrl, field_validator
+from pydantic import BaseModel, Field, field_validator
 
 router = APIRouter(prefix="/api/assets", tags=["asset-registry"])
 AssetType = Literal["font", "script", "character", "logo", "image", "video", "audio", "ai_model", "dataset", "plugin", "other"]
@@ -99,6 +98,46 @@ class ReviewInput(BaseModel):
     review_status: Literal["pending", "approved", "rejected", "revoked"]
     review_note: str = Field(default="", max_length=4000)
     proof_reference: str | None = Field(default=None, max_length=2048)
+
+def authorize_project_export(project: dict, *, scope: UsageScope = "production") -> dict:
+    """Fail closed unless every scene references approved assets for the requested scope."""
+    data = _read()
+    indexed = {item.get("asset_id"): item for item in data["assets"] if isinstance(item, dict)}
+    issues: list[dict] = []
+    scenes = project.get("scenes", [])
+    if not isinstance(scenes, list) or not scenes:
+        issues.append({"scene_id": None, "asset_id": None, "reason": "project_has_no_scenes"})
+    for scene in scenes if isinstance(scenes, list) else []:
+        if not isinstance(scene, dict):
+            issues.append({"scene_id": None, "asset_id": None, "reason": "invalid_scene_record"})
+            continue
+        scene_id = scene.get("id")
+        asset_ids = scene.get("asset_ids", [])
+        if not isinstance(asset_ids, list) or not asset_ids:
+            issues.append({"scene_id": scene_id, "asset_id": None, "reason": "scene_has_no_registered_assets"})
+            continue
+        if len(set(asset_ids)) != len(asset_ids):
+            issues.append({"scene_id": scene_id, "asset_id": None, "reason": "duplicate_asset_ids"})
+        for asset_id in asset_ids:
+            asset = indexed.get(asset_id)
+            if asset is None:
+                issues.append({"scene_id": scene_id, "asset_id": asset_id, "reason": "asset_not_registered"})
+                continue
+            if asset.get("review_status") != "approved":
+                issues.append({"scene_id": scene_id, "asset_id": asset_id,
+                               "reason": "asset_not_approved", "review_status": asset.get("review_status")})
+            if scope not in asset.get("allowed_scopes", []):
+                issues.append({"scene_id": scene_id, "asset_id": asset_id,
+                               "reason": "scope_not_allowed", "required_scope": scope})
+    event = "export_blocked" if issues else "export_authorized"
+    _record(data, event, str(project.get("id", "")), "studio_owner", {
+        "scope": scope, "scene_count": len(scenes) if isinstance(scenes, list) else 0,
+        "issues": issues,
+    })
+    _write(data)
+    if issues:
+        raise ValueError("Asset Rights Gate blocked MP4 export: " + json.dumps(issues, ensure_ascii=False))
+    return {"authorized": True, "scope": scope, "scene_count": len(scenes), "audit_event": event}
 
 
 @router.get("")
