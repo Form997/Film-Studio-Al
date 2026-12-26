@@ -438,4 +438,6 @@ def download(project_id: str):
     return FileResponse(path, filename="hai-dat-film-" + path.name, media_type="video/mp4")
 
 
+app.include_router(asset_registry.router)
+
 app.mount("/", StaticFiles(directory=str(WEB), html=True), name="web")
