@@ -28,3 +28,39 @@ async def get_history(prompt_id: str) -> dict:
         response = await client.get(configured_url() + "/history/" + str(uuid.UUID(prompt_id)))
         response.raise_for_status()
         return response.json()
+
+
+class ComfyError(ValueError):
+    """The local workflow template could not be loaded."""
+
+
+def load_workflow(directory, filename, values):
+    """Replace tokens once, preserving JSON types for whole-value substitutions."""
+    import json
+    import re
+    from pathlib import Path
+    from .runner import validate_workflow
+
+    root = Path(directory).resolve()
+    path = (root / filename).resolve()
+    if path.parent != root or path.suffix.lower() != ".json":
+        raise ComfyError("Expected a local workflow JSON file")
+    token = re.compile(r"\{\{[A-Z0-9_]+\}\}")
+
+    def replace(item):
+        if isinstance(item, dict):
+            return {key: replace(value) for key, value in item.items()}
+        if isinstance(item, list):
+            return [replace(value) for value in item]
+        if isinstance(item, str):
+            if token.fullmatch(item):
+                return values[item]
+            return token.sub(lambda m: str(values[m.group()]), item)
+        return item
+
+    try:
+        workflow = replace(json.loads(path.read_text(encoding="utf-8")))
+        validate_workflow(workflow)
+        return workflow
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise ComfyError(f"Invalid workflow template: {exc}") from exc

@@ -23,6 +23,8 @@
   <main class="workspace">
     <aside class="sidebar">
       <div class="sidebar-heading"><span class="eyebrow">YOUR WORKSPACE</span><h2>Dự án phim</h2></div>
+      <label for="sessionToken">Mã chủ sở hữu khi cần ghi</label>
+      <input type="password" autocomplete="off" id="sessionToken" placeholder="STUDIO_TOKEN">
       <form id="newProject" class="new-project">
         <label class="sr-only" for="newTitle">Tên phim</label>
         <input id="newTitle" placeholder="Tên dự án mới…" required maxlength="140">
@@ -42,7 +44,7 @@
         <div class="panel script-panel"><div class="panel-head"><div class="step-number">01</div><div><h2>Kịch bản</h2><p>Viết mạch truyện. Mỗi đoạn cách nhau một dòng trắng sẽ tạo thành một cảnh.</p></div><span class="panel-symbol">✎</span></div><textarea id="script" rows="9" placeholder="Mở đầu câu chuyện của bạn tại đây…"></textarea><div class="actions"><button id="saveScript" class="button-secondary">Lưu bản thảo</button><button id="splitScenes" class="button-primary">Tách phân cảnh <span>↗</span></button></div></div>
         <div class="cols">
           <div class="panel"><div class="panel-head"><div class="step-number">02</div><div><h2>Hồ sơ nhân vật</h2><p>Giữ ngoại hình và giọng nói nhất quán.</p></div><span class="panel-symbol">◉</span></div><form id="characterForm" class="character-form"><input id="charName" required placeholder="Tên nhân vật"><textarea id="charAppearance" rows="3" placeholder="Mô tả ngoại hình, trang phục…"></textarea><input id="charVoice" placeholder="Đặc điểm giọng nói"><button class="button-secondary">＋ Thêm nhân vật</button></form><div id="characters"></div></div>
-          <div class="panel"><div class="panel-head"><div class="step-number">03</div><div><h2>Kiểm định chất lượng</h2><p>Kiểm tra cấu trúc cảnh và dữ liệu nhân vật. Chưa phải nhận diện khuôn mặt.</p></div><span class="panel-symbol">⌁</span></div><div class="audit-actions"><button id="audit" class="button-primary">Chạy kiểm định <span>↗</span></button><button id="shotlist" class="button-secondary">Tải shotlist JSON</button></div><pre id="quality" class="quality-output"></pre></div>
+          <div class="panel"><div class="panel-head"><div class="step-number">03</div><div><h2>Kiểm định chất lượng</h2><p>Kiểm tra cấu trúc cảnh và dữ liệu nhân vật. Chưa phải nhận diện khuôn mặt.</p></div><span class="panel-symbol">⌁</span></div><div class="audit-actions"><button id="audit" class="button-primary">Chạy kiểm định <span>↗</span></button><button id="workflow" class="button-secondary">Xem 10 công đoạn</button><a id="srt" class="button-secondary" download>Tải phụ đề SRT</a><button id="shotlist" class="button-secondary">Tải shotlist JSON</button></div><pre id="quality" class="quality-output"></pre></div>
         </div>
         <div class="panel scenes-panel"><div class="panel-head"><div class="step-number">04</div><div><h2>Phân cảnh</h2><p>Danh sách cảnh trong bản dựng hiện tại.</p></div><span class="panel-symbol">▧</span></div><div id="scenes" class="scene-list"></div><div class="render-bar"><div><strong>Xuất bản dựng thử</strong><p>Render MP4 minh họa từ quy trình hiện có.</p></div><button id="render" class="button-primary">Dựng phim <span>▶</span></button></div><p id="renderResult" class="render-result"></p></div>
       </div>

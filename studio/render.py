@@ -62,3 +62,25 @@ def render(project: dict) -> Path:
                         "-f", "concat", "-safe", "0", "-i", str(concat),
                         "-c", "copy", str(target)], check=True, timeout=600)
     return target
+
+
+def srt_for_scenes(scenes: list[dict]) -> str:
+    """Keep silent scenes in the timeline and round cumulative times to milliseconds."""
+    from decimal import Decimal
+
+    def stamp(seconds):
+        ms = round(seconds * 1000)
+        hours, ms = divmod(ms, 3600000)
+        minutes, ms = divmod(ms, 60000)
+        seconds, ms = divmod(ms, 1000)
+        return f"{hours:02}:{minutes:02}:{seconds:02},{ms:03}"
+
+    start = Decimal(0)
+    cues = []
+    for scene in scenes:
+        end = start + Decimal(str(scene.get("duration", 5)))
+        text = "\n".join(line.strip() for line in scene.get("dialogue", "").splitlines() if line.strip())
+        if text:
+            cues.append(f"{len(cues)+1}\n{stamp(start)} --> {stamp(end)}\n{text}\n\n")
+        start = end
+    return "".join(cues)

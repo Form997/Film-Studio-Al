@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import storage, director, render, film_brain, contracts, engine_contract, continuity, story_engine, experiment, runner, media_audit, pipeline, assembly, owner_settings, asset_registry
+from . import storage, director, render, film_brain, contracts, engine_contract, continuity, story_engine, experiment, runner, media_audit, pipeline, assembly, owner_settings, asset_registry, production_workflow, prompts
 
 app = FastAPI(title="HAI ĐẤT AI FILM STUDIO", version="2.0.0-alpha")
 WEB = Path(__file__).resolve().parent.parent / "web"
@@ -135,6 +135,7 @@ def add_character(project_id: str, body: CharacterInput, x_studio_token: str | N
 def add_scene(project_id: str, body: SceneInput, x_studio_token: str | None = Header(None)):
     guard(x_studio_token)
     document = get(project_id)
+    check_cast(document, body.character_ids)
     scene = {"id": str(uuid.uuid4()), "title": f"Cảnh {len(document['scenes']) + 1}",
              "order": len(document["scenes"]) + 1, "media": None, **body.model_dump()}
     if len(set(scene["asset_ids"])) != len(scene["asset_ids"]):
@@ -147,6 +148,60 @@ def add_scene(project_id: str, body: SceneInput, x_studio_token: str | None = He
     storage.save(document)
     return scene
 
+
+
+class SceneUpdate(BaseModel):
+    model_config = {"extra": "forbid"}
+    description: str = Field(min_length=1, max_length=10000, default="")
+    dialogue: str = Field(default="", max_length=5000)
+    duration: float = Field(default=5, ge=1, le=30)
+    camera: str = Field(default="Trung cảnh", max_length=200)
+    character_ids: list[str] = Field(default_factory=list)
+
+
+def check_cast(document, ids):
+    valid = {c["id"] for c in document["characters"]}
+    if len(set(ids)) != len(ids) or not set(ids) <= valid:
+        raise HTTPException(status_code=422, detail="Nhân vật trùng hoặc không thuộc dự án")
+
+
+def find_scene(document, scene_id):
+    scene = pipeline.scene_in_project(document, scene_id)
+    if scene is None:
+        raise HTTPException(status_code=404, detail="Không tìm thấy cảnh trong dự án")
+    return scene
+
+
+@app.patch("/api/projects/{project_id}/scenes/{scene_id}")
+def edit_scene(project_id: str, scene_id: str, body: SceneUpdate,
+               x_studio_token: str | None = Header(None)):
+    guard(x_studio_token)
+    document = get(project_id)
+    scene = find_scene(document, scene_id)
+    check_cast(document, body.character_ids)
+    changes = body.model_dump(exclude_unset=True)
+    if not changes:
+        raise HTTPException(status_code=422, detail="Chưa nhập thay đổi")
+    if any(scene.get(k) != v for k, v in changes.items()):
+        scene.update(changes)
+        scene.pop("verified_media", None)
+        storage.save(document)
+    return scene
+
+
+@app.get("/api/projects/{project_id}/scenes/{scene_id}/prompt")
+def scene_prompt(project_id: str, scene_id: str):
+    document = get(project_id)
+    scene = find_scene(document, scene_id)
+    return {"positive": prompts.compose_prompt(scene, document["characters"])}
+
+
+@app.get("/api/projects/{project_id}/subtitles.srt")
+def subtitles(project_id: str):
+    from fastapi.responses import Response
+    data = render.srt_for_scenes(get(project_id)["scenes"])
+    return Response(data.encode("utf-8-sig"), media_type="application/x-subrip",
+                    headers={"Content-Disposition": 'attachment; filename="scenes.srt"'})
 
 
 class SceneAssetsInput(BaseModel):
@@ -162,9 +217,7 @@ def attach_scene_assets(project_id: str, scene_id: str, body: SceneAssetsInput,
     if len(set(body.asset_ids)) != len(body.asset_ids):
         raise HTTPException(status_code=422, detail="asset_ids không được trùng")
     document = get(project_id)
-    scene = next((item for item in document.get("scenes", []) if item.get("id") == scene_id), None)
-    if scene is None:
-        raise HTTPException(status_code=404, detail="Không tìm thấy cảnh trong dự án")
+    scene = find_scene(document, scene_id)
     registered = {item["asset_id"] for item in asset_registry.list_assets()["assets"]}
     missing = [asset_id for asset_id in body.asset_ids if asset_id not in registered]
     if missing:
@@ -336,6 +389,15 @@ class WorkflowSubmitInput(BaseModel):
 
 class VerifiedMediaInput(BaseModel):
     filename: str = Field(min_length=5, max_length=255)
+
+
+@app.get("/api/projects/{project_id}/production-workflow")
+def production_workflow_preview(project_id: str):
+    """Preview the production stages and review gates without executing them."""
+    try:
+        return production_workflow.build_production_plan(get(project_id))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
 
 
 @app.get("/api/projects/{project_id}/pipeline-preview")
