@@ -7,13 +7,13 @@ from fastapi.testclient import TestClient
 import pytest
 from studio import api as server
 from studio import comfy
-from studio.storage import split_script
+from studio.director import split_script
 from studio.render import srt_for_scenes
 
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
-    monkeypatch.setattr(server, "HOME", tmp_path)
+    monkeypatch.setenv("STUDIO_HOME", str(tmp_path))
     monkeypatch.delenv("STUDIO_TOKEN", raising=False)
     monkeypatch.delenv("COMFYUI_ALLOW_REMOTE", raising=False)
     return TestClient(server.app)
@@ -21,12 +21,12 @@ def client(tmp_path, monkeypatch):
 
 def make_project(client):
     r = client.post("/api/projects", json={"title": "Phim miền Tây"})
-    assert r.status_code == 201, r.text
+    assert r.status_code == 200, r.text
     p = r.json()
     s = client.post(f"/api/projects/{p['id']}/scenes", json={
-        "title": "Cảnh mở đầu", "dialogue": "Xin chào miền Tây!", "duration": 1
+        "description": "Cảnh mở đầu", "dialogue": "Xin chào miền Tây!", "duration": 1
     })
-    assert s.status_code == 201, s.text
+    assert s.status_code == 200, s.text
     return p, s.json()
 
 
@@ -41,30 +41,47 @@ def test_script_segments_and_unicode():
 
 def test_end_to_end_crud(client):
     p, s = make_project(client)
-    char = client.post(f"/api/projects/{p['id']}/characters", json={"name": "Ông Bảy", "identity": "khăn rằn"})
-    assert char.status_code == 201
+    char = client.post(f"/api/projects/{p['id']}/characters", json={"name": "Ông Bảy", "appearance": "khăn rằn"})
+    assert char.status_code == 200
     update = client.patch(f"/api/projects/{p['id']}/scenes/{s['id']}",
                           json={"character_ids": [char.json()["id"]], "description": "Cà Mau"})
     assert update.status_code == 200
+    assert update.json()["dialogue"] == "Xin chào miền Tây!"
+    assert client.get(f"/api/projects/{p['id']}/production-workflow").json()["stage_count"] == 10
     prompt = client.get(f"/api/projects/{p['id']}/scenes/{s['id']}/prompt").json()
     assert "Ông Bảy" in prompt["positive"] and "khăn rằn" in prompt["positive"]
     bad = client.patch(f"/api/projects/{p['id']}/scenes/{s['id']}", json={"character_ids": ["fake"]})
-    assert bad.status_code == 400
+    assert bad.status_code == 422
+    assert client.patch(f"/api/projects/{p['id']}/scenes/{s['id']}",
+                        json={"asset_ids": ["unknown"]}).status_code == 422
+    assert client.get(f"/api/projects/{p['id']}").json()["scenes"][0] == update.json()
     assert len(client.get("/api/projects").json()) == 1
 
 
-def test_upload_rights_and_png(client):
-    p, s = make_project(client)
-    image = Image.new("RGB", (20, 20), "teal")
+def register_image(client, monkeypatch, p, scene):
+    monkeypatch.setenv("STUDIO_TOKEN", "owner-test")
+    headers = {"X-Studio-Token": "owner-test"}
     buffer = io.BytesIO()
-    image.save(buffer, format="PNG")
-    route = f"/api/projects/{p['id']}/scenes/{s['id']}/asset/image"
-    denied = client.post(route, files={"file": ("test.png", buffer.getvalue(), "image/png")})
-    assert denied.status_code == 400
-    success = client.post(route, files={"file": ("test.png", buffer.getvalue(), "image/png")},
-                          data={"rights_confirmed": "true", "source_note": "Ảnh do tôi chụp"})
-    assert success.status_code == 200, success.text
-    assert client.get(success.json()["url"]).status_code == 200
+    Image.new("RGB", (20, 20), "teal").save(buffer, format="PNG")
+    import hashlib
+    meta = {"asset_type": "image", "display_name": "Ảnh thử", "creator": "Test",
+            "rights_holder": "Test", "license_id": "test-only", "allowed_scopes": ["production"],
+            "source_uri": "sha256:" + hashlib.sha256(buffer.getvalue()).hexdigest()}
+    assert client.post("/api/assets", json=meta).status_code == 401
+    result = client.post("/api/assets", headers=headers, json=meta)
+    assert result.status_code == 201
+    asset = result.json()
+    assert asset["review_status"] == "unverified"
+    route = f"/api/projects/{p['id']}/scenes/{scene['id']}/assets"
+    assert client.put(route, headers=headers, json={"asset_ids": [asset["asset_id"]]}).status_code == 200
+    return headers, "/api/assets/" + asset["asset_id"] + "/review"
+
+
+def test_image_metadata_requires_review(client, monkeypatch):
+    p, scene = make_project(client)
+    headers, _ = register_image(client, monkeypatch, p, scene)
+    blocked = client.post(f"/api/projects/{p['id']}/render", headers=headers)
+    assert blocked.status_code == 422 and "asset_not_approved" in blocked.text
     assert client.get(f"/media/{p['id']}/assets/secrets.txt").status_code == 404
 
 
@@ -78,20 +95,33 @@ def test_workflow_substitution(tmp_path):
         comfy.load_workflow(tmp_path, "../../passwd", {})
 
 
-def test_render_with_titlecard(client):
-    if not server.ffmpeg_available():
+def test_render_with_titlecard(client, monkeypatch):
+    import shutil
+    if not shutil.which("ffmpeg"):
         pytest.skip("ffmpeg unavailable")
-    p, s = make_project(client)
-    r = client.post(f"/api/projects/{p['id']}/export")
-    assert r.status_code == 200, r.text
-    output = r.json()
-    assert client.get(output["video"]).status_code == 200
-    assert "Xin chào miền Tây" in client.get(output["srt"]).content.decode("utf-8-sig")
-    assert client.get(output["provenance"]).json()["assets"][0]["kind"] == "title_card"
+    p, scene = make_project(client)
+    headers, review = register_image(client, monkeypatch, p, scene)
+    assert client.put(review, headers=headers, json={"review_status": "approved"}).status_code == 200
+    project = f"/api/projects/{p['id']}"
+    result = client.post(project + "/render", headers=headers)
+    assert result.status_code == 200, result.text
+    url = result.json()["download_url"]
+    assert client.get(url).content[4:8] == b"ftyp"
+    assert "Xin chào miền Tây" in client.get(project + "/subtitles.srt").content.decode("utf-8-sig")
+    # The new scene still has approved sources, but the previous MP4 belongs
+    # to an earlier edit. It must not be returned by the current URL.
+    edited = client.patch(project + "/scenes/" + scene["id"], headers=headers,
+                          json={"description": "Đổi lời giới thiệu"})
+    assert edited.status_code == 200
+    assert client.get(url).status_code == 404
+    assert client.post(project + "/render", headers=headers).status_code == 200
+    assert client.get(url).status_code == 200
+    assert client.put(review, headers=headers, json={"review_status": "revoked"}).status_code == 200
+    assert client.get(url).status_code == 403
 
 
 def test_token_on_writes(client, monkeypatch):
     monkeypatch.setenv("STUDIO_TOKEN", "secret-key")
     assert client.post("/api/projects", json={"title": "Bí mật"}).status_code == 401
     r = client.post("/api/projects", json={"title": "Hợp lệ"}, headers={"X-Studio-Token": "secret-key"})
-    assert r.status_code == 201
+    assert r.status_code == 200

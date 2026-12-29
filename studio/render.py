@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 import textwrap
 from PIL import Image, ImageDraw, ImageFont
+from .contracts import export_filename
 
 
 def _font():
@@ -41,8 +42,8 @@ def render(project: dict) -> Path:
         raise ValueError("Chưa có phân cảnh")
     out_dir = Path(os.getenv("STUDIO_HOME", "./data")).resolve() / "renders"
     out_dir.mkdir(parents=True, exist_ok=True)
-    target = out_dir / (project["id"] + ".mp4")
-    with tempfile.TemporaryDirectory() as tmp:
+    target = out_dir / export_filename(project, "preview")
+    with tempfile.TemporaryDirectory(dir=out_dir) as tmp:
         folder = Path(tmp)
         clips = []
         for i, scene in enumerate(scenes):
@@ -57,8 +58,34 @@ def render(project: dict) -> Path:
             subprocess.run(args, check=True, timeout=180)
             clips.append(clip)
         concat = folder / "concat.txt"
-        concat.write_text("".join("file '" + str(p).replace("'", "'\\''") + "'\n" for p in clips), encoding="utf-8")
-        subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
-                        "-f", "concat", "-safe", "0", "-i", str(concat),
-                        "-c", "copy", str(target)], check=True, timeout=600)
+        concat.write_text("".join(f"file '{clip.name}'\n" for clip in clips), encoding="ascii")
+        staged = folder / "preview.mp4"
+        subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
+                        "-f", "concat", "-safe", "1", "-i", str(concat),
+                        "-c", "copy", "-movflags", "+faststart", str(staged)], check=True, timeout=600)
+        if not staged.is_file() or not staged.stat().st_size:
+            raise RuntimeError("Không có dữ liệu MP4 sau khi xuất")
+        os.replace(staged, target)
     return target
+
+
+def srt_for_scenes(scenes: list[dict]) -> str:
+    """Keep silent scenes in the timeline and round cumulative times to milliseconds."""
+    from decimal import Decimal
+
+    def stamp(seconds):
+        ms = round(seconds * 1000)
+        hours, ms = divmod(ms, 3600000)
+        minutes, ms = divmod(ms, 60000)
+        seconds, ms = divmod(ms, 1000)
+        return f"{hours:02}:{minutes:02}:{seconds:02},{ms:03}"
+
+    start = Decimal(0)
+    cues = []
+    for scene in scenes:
+        end = start + Decimal(str(scene.get("duration", 5)))
+        text = "\n".join(line.strip() for line in scene.get("dialogue", "").splitlines() if line.strip())
+        if text:
+            cues.append(f"{len(cues)+1}\n{stamp(start)} --> {stamp(end)}\n{text}\n\n")
+        start = end
+    return "".join(cues)

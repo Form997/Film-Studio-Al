@@ -5,10 +5,9 @@ import os
 import shutil
 import subprocess
 import tempfile
-import uuid
 from pathlib import Path
 from . import storage, media_audit, asset_registry
-from .contracts import validate_project, canonical_hash
+from .contracts import validate_project, canonical_hash, export_filename
 
 def _hash(path):
     digest = hashlib.sha256()
@@ -52,7 +51,7 @@ def assemble(project_id, *, width=1280, height=720, fps=24):
         if _hash(path) != clip["sha256"]:
             raise ValueError("Media file changed after verification")
         sources.append(path)
-    destination = renders / (str(uuid.UUID(project_id)) + "-assembled.mp4")
+    destination = renders / export_filename(project, "assembled")
     with tempfile.TemporaryDirectory(dir=renders) as folder:
         work = Path(folder)
         clips = []
