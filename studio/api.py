@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import subprocess
 from pathlib import Path
 import uuid
 
@@ -450,7 +451,7 @@ def assemble_project(project_id: str, body: AssemblyInput,
         return assembly.assemble(project_id, width=body.width, height=body.height, fps=body.fps)
     except (ValueError, FileNotFoundError) as exc:
         raise HTTPException(status_code=422, detail=str(exc))
-    except (RuntimeError, OSError):
+    except (RuntimeError, OSError, subprocess.SubprocessError):
         raise HTTPException(status_code=502, detail="Local FFmpeg assembly failed")
 
 
@@ -460,7 +461,7 @@ def download_assembled(project_id: str, x_studio_token: str | None = Header(None
         raise HTTPException(status_code=403, detail="Configure STUDIO_TOKEN")
     guard(x_studio_token)
     try:
-        name = str(uuid.UUID(project_id)) + "-assembled.mp4"
+        uuid.UUID(project_id)
     except ValueError:
         raise HTTPException(status_code=422, detail="Invalid project ID")
     document = get(project_id)
@@ -468,10 +469,11 @@ def download_assembled(project_id: str, x_studio_token: str | None = Header(None
         asset_registry.authorize_project_export(document, scope='production')
     except ValueError as exc:
         raise HTTPException(status_code=403, detail=str(exc))
+    name = contracts.export_filename(document, "assembled")
     path = Path(os.getenv("STUDIO_HOME", "./data")).resolve() / "renders" / name
     if not path.is_file():
         raise HTTPException(status_code=404, detail="No assembled video")
-    return FileResponse(path, filename=name, media_type="video/mp4")
+    return FileResponse(path, filename=name, media_type="video/mp4", headers={"Cache-Control": "no-store"})
 
 
 @app.post("/api/projects/{project_id}/render")
@@ -483,6 +485,8 @@ def render_project(project_id: str, x_studio_token: str | None = Header(None)):
         result = render.render(document)
     except (ValueError, RuntimeError) as exc:
         raise HTTPException(status_code=422, detail=str(exc))
+    except (OSError, subprocess.SubprocessError):
+        raise HTTPException(status_code=502, detail="Local FFmpeg preview failed")
     return {"download_url": f"/api/projects/{project_id}/render.mp4", "file": result.name}
 
 
@@ -493,10 +497,11 @@ def download(project_id: str):
         asset_registry.authorize_project_export(document, scope='production')
     except ValueError as exc:
         raise HTTPException(status_code=403, detail=str(exc))
-    path = Path(os.getenv("STUDIO_HOME", "./data")).resolve() / "renders" / (str(uuid.UUID(project_id)) + ".mp4")
+    path = Path(os.getenv("STUDIO_HOME", "./data")).resolve() / "renders" / contracts.export_filename(document, "preview")
     if not path.is_file():
         raise HTTPException(status_code=404, detail="Chưa xuất bản MP4")
-    return FileResponse(path, filename="hai-dat-film-" + path.name, media_type="video/mp4")
+    return FileResponse(path, filename="hai-dat-film-" + path.name, media_type="video/mp4",
+                        headers={"Cache-Control": "no-store"})
 
 
 app.include_router(asset_registry.router)

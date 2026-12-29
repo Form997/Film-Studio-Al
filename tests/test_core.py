@@ -108,6 +108,14 @@ def test_render_with_titlecard(client, monkeypatch):
     url = result.json()["download_url"]
     assert client.get(url).content[4:8] == b"ftyp"
     assert "Xin chào miền Tây" in client.get(project + "/subtitles.srt").content.decode("utf-8-sig")
+    # The new scene still has approved sources, but the previous MP4 belongs
+    # to an earlier edit. It must not be returned by the current URL.
+    edited = client.patch(project + "/scenes/" + scene["id"], headers=headers,
+                          json={"description": "Đổi lời giới thiệu"})
+    assert edited.status_code == 200
+    assert client.get(url).status_code == 404
+    assert client.post(project + "/render", headers=headers).status_code == 200
+    assert client.get(url).status_code == 200
     assert client.put(review, headers=headers, json={"review_status": "revoked"}).status_code == 200
     assert client.get(url).status_code == 403
 

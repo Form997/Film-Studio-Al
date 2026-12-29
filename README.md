@@ -4,6 +4,17 @@
 
 > V2.0 Alpha — ứng dụng điều phối, biên kịch, quản lý nhân vật và dựng video thẻ tiêu đề chạy cục bộ. **Chưa phải hệ thống sinh phim AI hoàn chỉnh**; cần GPU + mô hình thích hợp để sinh cảnh video AI.
 
+## Bài thực hành bàn giao một cảnh
+
+1. Trong môi trường Python riêng, cài `python -m pip install -r requirements-dev.txt`. Cần FFmpeg, ffprobe và phông chữ tiếng Việt. Chạy `python -m pytest -q -ra tests/test_core.py tests/test_export_revision.py tests/test_e2e_real_mp4.py`. Xem cuối báo cáo để phát hiện bài bị bỏ qua nếu máy thiếu FFmpeg.
+2. Đọc `test_render_with_titlecard`. Hồ sơ ảnh thử bắt đầu ở trạng thái chưa kiểm chứng. Sau khi duyệt và gắn vào cảnh, bài kiểm thử xuất MP4, kiểm tra lời trong SRT và sửa mô tả cảnh.
+3. Đối chiếu đường dẫn tải của cảnh đã sửa. Trước khi xuất lại, máy chủ trả 404. Sau khi xuất lại, máy chủ trả 200. Khi hồ sơ bị thu hồi, lượt tải tiếp theo bị chặn với 403.
+4. Chạy `python -m pytest -q -ra` trước khi bàn giao. Bài thử ghép phim dùng hai clip màu FFmpeg tạo tại chỗ. Với tư liệu sản xuất, cần người có trách nhiệm đối chiếu giấy phép, xem trọn phim và kiểm tra đồng bộ lời với hình.
+
+Bản xem trước và phim ghép lưu theo mã dự án, loại đầu ra và phiên bản danh sách cảnh. Thứ tự, nội dung, ID tư liệu hoặc mã kiểm tra clip thay đổi thì cần xuất lại. Đường dẫn API tải giữ nguyên. **Tệp cũ vẫn nằm trên đĩa** để người quản lý sao lưu hoặc dọn có chủ đích. Bản MP4 cũ chưa có mã phiên bản cần được dựng lại để tải qua API. Xuất lại cùng phiên bản chỉ thay bản trước sau khi FFmpeg hoàn tất và tạo tệp có dữ liệu.
+
+Kế hoạch 10 công đoạn tại `GET /api/projects/{project_id}/production-workflow` cho biết các đầu vào còn thiếu. Lấy lời thoại bằng `GET /api/projects/{project_id}/subtitles.srt`. Phân cảnh im lặng vẫn chiếm thời gian. Thời điểm SRT dựa trên thời lượng khai báo, nên cần đối chiếu với độ dài clip thật.
+
 ## Asset Registry — quản trị nguồn tư liệu
 - Sổ đăng bộ metadata nguồn, người tạo, chủ thể quyền, giấy phép, phạm vi sử dụng và chứng từ tham chiếu: `studio/asset_registry.py`.
 - API `GET /api/assets`, `GET /api/assets/audit`, `POST /api/assets`, `PUT /api/assets/{asset_id}/review` được gắn trực tiếp vào FastAPI app.

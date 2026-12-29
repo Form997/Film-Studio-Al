@@ -4,6 +4,7 @@ from dataclasses import dataclass, asdict
 from typing import Any
 import hashlib
 import json
+import uuid
 
 SCHEMA_VERSION = "0.4.0"
 FORMATS = {"landscape": (1280, 720), "vertical": (720, 1280), "square": (1080, 1080)}
@@ -12,6 +13,20 @@ LANGUAGES = {"vi", "en", "zh"}
 def canonical_hash(data: Any) -> str:
     encoded = json.dumps(data, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+
+def export_filename(project: dict, kind: str) -> str:
+    """Resolve only the revision that was actually checked for this download.
+
+    A newly approved asset list must never grant access to an older render.
+    Ordered scenes include source IDs and the verified media digest, if present.
+    """
+    if kind not in ("preview", "assembled"):
+        raise ValueError("Unknown export kind")
+    project_id = str(uuid.UUID(project["id"]))
+    revision = canonical_hash({"schema": 1, "scenes": project["scenes"]})
+    return f"{project_id}-{kind}-{revision}.mp4"
+
 
 @dataclass(frozen=True)
 class RenderSpec:
